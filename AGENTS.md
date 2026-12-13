@@ -1,8 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents (Claude Code, etc.) when working with code in this repository. CLAUDE.md is a symlink to this file.
-
-Ultralytics WAVE (WAveform Vector Exploitation, AGPL-3.0) is the reference implementation for [arXiv:1811.05875](https://arxiv.org/abs/1811.05875): deep networks that read out and reconstruct signals from full-waveform time-of-flight particle detectors, regressing interaction position and time directly from digitized waveform pairs. It is research code — small standalone training scripts in PyTorch and TensorFlow, no package and no tests.
+Research code for WAVE ([arXiv:1811.05875](https://arxiv.org/abs/1811.05875)): small standalone scripts regressing particle position and time from digitized detector waveform pairs. No package, no tests.
 
 ## Core Principles (CRITICAL)
 
@@ -31,22 +29,22 @@ After opening a PR:
 ## Commands
 
 ```bash
-python -m pip install -U -r requirements.txt # numpy, scipy, torch, tensorflow, plotly
-python train.py --epochs 5000 --var 3        # PyTorch training; --var selects the model (0=WAVE, 2/3/4=WAVE2/3/4)
-python train_tf.py                           # TensorFlow 1.x equivalent, requires eager-execution TF 1.x
+python -m pip install -U -r requirements.txt
+python train.py --epochs 5000 --var 3 # PyTorch; --var 0=WAVE, 2/3/4=WAVE2/3/4 (other values train nothing)
+python train_tf.py                    # TensorFlow 1.x eager mode only; fails on TF 2.x
 ```
 
-`train.py` downloads `data/wavedata25ns.mat` with `wget` from `https://storage.googleapis.com/ultralytics/` on first run and writes `results/<name>.mat`. There is no test suite; CI is `.github/workflows/format.yml` (Ruff, docformatter, Prettier, codespell auto-applied to PR branches) and `cla.yml`.
+- CI is only `format.yml` (Ultralytics Actions: Ruff, docformatter, Prettier, codespell, lychee) and `cla.yml`; nothing runs the code.
+- `data/wavedata25ns.mat` is not in the repo and its download URL (`storage.googleapis.com/ultralytics/wavedata25ns.mat`, fetched with `wget` when missing) now returns 404. For a smoke test, create a synthetic `.mat` with `inputs` (n×512) and `outputs` (n×4) and run `python train.py --epochs 3 --var <n>`; it writes `results/<name>.mat`.
 
-## Architecture
+## Where to look
 
-- `train.py` is the PyTorch entry point and holds the four model variants. Inputs are `nx512` (two concatenated 256-sample waveforms), outputs are the first two of `[position (mm), time (ns), PE, E (MeV)]`. Each row of `x` is normalized independently and each output column is normalized across the dataset, then split 70/15/15 without shuffling. `WAVE` is a 3-layer tanh MLP; `WAVE2`/`WAVE3`/`WAVE4` reshape the input to `[bs, 2, 256]` and use strided 1D-style convolutions. Training runs full-batch-ish with Adam, `ReduceLROnPlateau`, and the `patienceStopper` early stop.
-- `utils/utils.py` holds the framework-agnostic pieces shared by all three scripts: `normalize`, `splitdata`, `shuffledata`, `model_info`, `stdpt`/`stdtf`, and `patienceStopper` (tracks the best model and prints the epoch table). `utils/torch_utils.py` has `init_seeds` and `select_device`.
-- `train_tf.py` is a TensorFlow 1.x eager-mode port of the same experiment (`tf.enable_eager_execution`, `tf.set_random_seed`) and plots with Plotly. It will not run on TensorFlow 2.x.
-- `gcp/wave_pytorch_gcp.py` is an older standalone PyTorch variant used for cloud sweeps, with `gcp/vminstall.sh` and `gcp/vmstart.sh` provisioning a GPU VM. It duplicates much of `train.py`; prefer changing `train.py` and only touch the GCP copy when the cloud sweep itself changes.
+- `train.py`: PyTorch entry point and all four models (`WAVE` tanh MLP; `WAVE2`/`WAVE3`/`WAVE4` reshape the 512 input to two 256-sample waveforms for strided `Conv2d` layers). Uses the first two outputs `[position (mm), time (ns)]`, normalizes `x` per row and `y` per column, splits 70/15/15 without shuffling, trains with Adam, `ReduceLROnPlateau`, and `patienceStopper`.
+- `utils/utils.py`: framework-agnostic helpers shared by all scripts (`normalize`, `splitdata`, `shuffledata`, `stdpt`/`stdtf`, `model_info`, `patienceStopper`); `utils/torch_utils.py`: `init_seeds`, `select_device`.
+- `train_tf.py`: TensorFlow 1.x port of the same experiment, plots with Plotly.
+- `gcp/`: older standalone `wave_pytorch_gcp.py` plus VM setup scripts for cloud sweeps; prefer changing `train.py`.
 
 ## Conventions
 
-- Every Python and shell file starts with the `Ultralytics 🚀 AGPL-3.0 License` header — Ultralytics Actions adds it automatically; don't add or revert them manually.
-- Model result tables are kept as trailing comment blocks at the bottom of the training scripts; when a model's numbers change, update the block rather than deleting it.
-- The three training scripts are intentionally independent; share code through `utils/` rather than importing one script from another.
+- Result tables live as trailing comment blocks in the training scripts; update them rather than deleting when numbers change.
+- Training scripts stay independent; share code through `utils/`, never by importing one script from another.

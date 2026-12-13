@@ -45,7 +45,7 @@ You can easily install these packages using [pip](https://pip.pypa.io/en/stable/
 
 Execute the WAVE models using the provided scripts:
 
-- **PyTorch Implementation**: Run `python train.py --epochs 5000 --var 3` for the [PyTorch](https://pytorch.org/)-based model. The script downloads `wavedata25ns.mat` into `data/` if it is missing.
+- **PyTorch Implementation**: Run `python train.py --epochs 5000 --var 3` for the [PyTorch](https://pytorch.org/)-based model. The script expects `data/wavedata25ns.mat` (a MATLAB file with `inputs` and `outputs` arrays); its automatic download from Google Cloud Storage no longer works because the hosted file has been removed.
 - **TensorFlow Implementation**: Use `python train_tf.py` in a TensorFlow 1.x environment if you prefer [TensorFlow](https://www.tensorflow.org/).
 - **Google Cloud Deployment**: Explore [`gcp/wave_pytorch_gcp.py`](gcp/wave_pytorch_gcp.py) and the helper scripts in [`gcp/`](gcp/) for running on [Google Cloud Platform](https://cloud.google.com/).
 
@@ -64,7 +64,7 @@ If you utilize this code or the WAVE methodology in your research, please cite t
 
 We highly value community contributions and invite you to participate in advancing this pioneering ML approach for physics! Whether it's fixing bugs, proposing new features, or improving documentation, your input is welcome. Learn how to contribute by reading our [Contributing Guide](https://docs.ultralytics.com/help/contributing). We also encourage you to share your feedback through our [Survey](https://www.ultralytics.com/survey?utm_source=github&utm_medium=social&utm_campaign=Survey). A huge thank you 🙏 to all our contributors!
 
-[![Ultralytics open-source contributors](https://raw.githubusercontent.com/ultralytics/assets/main/im/image-contributors.png)](https://github.com/ultralytics/ultralytics/graphs/contributors)
+[![Ultralytics open-source contributors](https://raw.githubusercontent.com/ultralytics/assets/main/im/image-contributors.png)](https://github.com/ultralytics/wave/graphs/contributors)
 
 ## 📄 License
 
